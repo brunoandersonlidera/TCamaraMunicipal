@@ -60,16 +60,15 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- CSS Customizado (deve vir DEPOIS do Bootstrap para sobrescrever) -->
-    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/app-layout.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/public-styles.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/leis-formatacao.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}?v={{ now()->timestamp }}" rel="stylesheet">
+    <link href="{{ asset('css/app-layout.css') }}?v={{ now()->timestamp }}" rel="stylesheet">
+    <link href="{{ asset('css/public-styles.css') }}?v={{ now()->timestamp }}" rel="stylesheet">
+    <link href="{{ asset('css/leis-formatacao.css') }}?v={{ now()->timestamp }}" rel="stylesheet">
     <!-- CSS dinâmico de tema (carregado por último para sobrescrever cores/gradientes) -->
     @php $themePreview = request()->query('theme_preview'); @endphp
     <link href="{{ $themePreview ? route('theme.css', ['theme_preview' => $themePreview]) : route('theme.css') }}" rel="stylesheet">
     
-    <!-- JavaScript Direto -->
-    <script src="{{ asset('js/app-layout.js') }}" defer></script>
+    <!-- JavaScript será carregado no final do body -->
     
     <!-- Additional CSS -->
     @stack('styles')
@@ -99,8 +98,75 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
+    <!-- Cookie Notice -->
+    <div id="cookie-notice" class="cookie-notice" style="display: none;">
+        <div class="cookie-notice-content">
+            <div class="cookie-notice-text">
+                <i class="fas fa-cookie-bite"></i>
+                <span>Este site utiliza cookies para melhorar sua experiência de navegação e garantir o funcionamento adequado dos serviços. Ao continuar navegando, você concorda com nossa <a href="{{ route('politica-privacidade') }}" target="_blank">Política de Privacidade</a> e <a href="{{ route('termos-uso') }}" target="_blank">Termos de Uso</a>.</span>
+            </div>
+            <div class="cookie-notice-actions">
+                <button type="button" class="btn btn-outline-light btn-sm" onclick="configureCookies()">Configurar</button>
+                <button type="button" class="btn btn-light btn-sm" onclick="acceptAllCookies()">Aceitar Todos</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="acceptEssentialCookies()">Apenas Essenciais</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cookie Configuration Modal -->
+    <div class="modal fade" id="cookieConfigModal" tabindex="-1" aria-labelledby="cookieConfigModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cookieConfigModalLabel">
+                        <i class="fas fa-cog"></i> Configurações de Cookies
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-4">Você pode escolher quais tipos de cookies deseja aceitar. Alguns cookies são essenciais para o funcionamento do site e não podem ser desabilitados.</p>
+                    
+                    <div class="cookie-category mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0"><i class="fas fa-shield-alt text-success"></i> Cookies Essenciais</h6>
+                            <span class="badge bg-success">Sempre Ativo</span>
+                        </div>
+                        <p class="text-muted small">Necessários para o funcionamento básico do site, incluindo autenticação e segurança.</p>
+                    </div>
+                    
+                    <div class="cookie-category mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0"><i class="fas fa-chart-line text-info"></i> Cookies de Análise</h6>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="analyticsSwitch" checked>
+                                <label class="form-check-label" for="analyticsSwitch"></label>
+                            </div>
+                        </div>
+                        <p class="text-muted small">Ajudam-nos a entender como os visitantes interagem com o site, coletando informações de forma anônima.</p>
+                    </div>
+                    
+                    <div class="cookie-category mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0"><i class="fas fa-cogs text-warning"></i> Cookies Funcionais</h6>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="functionalSwitch" checked>
+                                <label class="form-check-label" for="functionalSwitch"></label>
+                            </div>
+                        </div>
+                        <p class="text-muted small">Permitem funcionalidades aprimoradas e personalização, como lembrar suas preferências.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="acceptEssentialCookies()">Apenas Essenciais</button>
+                    <button type="button" class="btn btn-primary" onclick="saveCustomCookiePreferences()">Salvar Preferências</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Custom JS (não processados pelo Vite) -->
-    <script src="{{ asset('js/app-layout.js') }}"></script>
+    <script src="{{ asset('js/app-layout.js') }}?v={{ now()->timestamp }}"></script>
+    <script src="{{ asset('js/cookie-notice.js') }}?v={{ now()->timestamp }}"></script>
     
     @stack('scripts')
 </body>

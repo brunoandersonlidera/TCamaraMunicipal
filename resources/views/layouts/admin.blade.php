@@ -32,7 +32,7 @@
     <!-- CSS Direto -->
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/admin-styles.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin-styles.css') }}?v={{ time() }}">
     <link rel="stylesheet" href="{{ asset('css/tipos-sessao.css') }}">
     <link rel="stylesheet" href="{{ asset('css/leis-formatacao.css') }}">
     
@@ -265,6 +265,32 @@
                     <a href="{{ route('admin.configuracao-geral.index') }}" class="nav-link {{ request()->routeIs('admin.configuracao-geral.*') ? 'active' : '' }}">
                         <i class="fas fa-cogs"></i>
                         Configurações Gerais
+                    </a>
+                </div>
+            </div>
+            
+            <!-- LGPD/Auditoria -->
+            <div class="nav-section">
+                <div class="nav-section-title">LGPD/Auditoria</div>
+                
+                <div class="nav-item">
+                    <a href="{{ route('admin.auditoria.dashboard') }}" class="nav-link {{ request()->routeIs('admin.auditoria.dashboard') ? 'active' : '' }}">
+                        <i class="fas fa-chart-bar"></i>
+                        Dashboard de Auditoria
+                    </a>
+                </div>
+                
+                <div class="nav-item">
+                    <a href="{{ route('admin.auditoria.index') }}" class="nav-link {{ request()->routeIs('admin.auditoria.index') ? 'active' : '' }}">
+                        <i class="fas fa-list-alt"></i>
+                        Logs de Acesso
+                    </a>
+                </div>
+                
+                <div class="nav-item">
+                    <a href="{{ route('admin.documentos-legais.index') }}" class="nav-link {{ request()->routeIs('admin.documentos-legais.*') ? 'active' : '' }}">
+                        <i class="fas fa-shield-alt"></i>
+                        Documentos Legais
                     </a>
                 </div>
             </div>

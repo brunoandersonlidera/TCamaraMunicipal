@@ -20,24 +20,24 @@ class Documento extends Model
         'descricao',
         'tipo',
         'categoria',
-        'arquivo_nome',
-        'arquivo_caminho',
+        'arquivo_path',
+        'arquivo_nome_original',
+        'arquivo_mime_type',
         'arquivo_tamanho',
-        'arquivo_tipo',
-        'arquivo_hash',
+        'hash_arquivo',
         'publico',
         'data_documento',
         'data_publicacao',
         'numero_documento',
-        'ano_documento',
-        'autor_id',
-        'projeto_lei_id',
-        'sessao_id',
-        'tags',
-        'metadata',
+        'slug',
+        'status',
+        'usuario_upload_id',
         'downloads',
         'visualizacoes',
-        'slug'
+        'tags',
+        'observacoes',
+        'legislatura',
+        'metadados'
     ];
 
     protected $casts = [
@@ -45,7 +45,7 @@ class Documento extends Model
         'data_publicacao' => 'date',
         'publico' => 'boolean',
         'tags' => 'array',
-        'metadata' => 'array',
+        'metadados' => 'array',
         'downloads' => 'integer',
         'visualizacoes' => 'integer',
         'arquivo_tamanho' => 'integer'
@@ -56,6 +56,32 @@ class Documento extends Model
         'data_publicacao',
         'deleted_at'
     ];
+
+
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName()
+    {
+        return 'slug';
+    }
+
+    /**
+     * Retrieve the model for a bound value.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        // Primeiro tenta encontrar por slug
+        $documento = static::where('slug', $value)->first();
+        
+        // Se não encontrar por slug e o valor for numérico, tenta por ID
+        if (!$documento && is_numeric($value)) {
+            $documento = static::where('id', $value)->first();
+        }
+        
+        return $documento;
+    }
 
     // Relacionamentos
     public function autor()
@@ -101,7 +127,7 @@ class Documento extends Model
 
     public function scopeAno($query, $ano)
     {
-        return $query->where('ano_documento', $ano);
+        return $query->whereYear('data_documento', $ano);
     }
 
     public function scopeAutor($query, $autorId)
@@ -152,7 +178,7 @@ class Documento extends Model
     {
         return Attribute::make(
             get: fn () => $this->numero_documento 
-                ? sprintf('%03d/%d', $this->numero_documento, $this->ano_documento)
+                ? sprintf('%03d/%d', $this->numero_documento, $this->data_documento?->year ?? now()->year)
                 : null,
         );
     }
@@ -227,8 +253,8 @@ class Documento extends Model
     protected function extensaoArquivo(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->arquivo_nome 
-                ? strtoupper(pathinfo($this->arquivo_nome, PATHINFO_EXTENSION))
+            get: fn () => $this->arquivo_nome_original 
+                ? strtoupper(pathinfo($this->arquivo_nome_original, PATHINFO_EXTENSION))
                 : null,
         );
     }
@@ -236,7 +262,7 @@ class Documento extends Model
     protected function urlDownload(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->arquivo_caminho 
+            get: fn () => $this->arquivo_path 
                 ? route('documentos.download', $this->id)
                 : null,
         );
@@ -245,20 +271,28 @@ class Documento extends Model
     protected function urlVisualizacao(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->arquivo_caminho 
+            get: fn () => $this->arquivo_path 
                 ? route('documentos.visualizar', $this->id)
                 : null,
         );
     }
 
-    // Mutators
+    // Accessors
     protected function slug(): Attribute
     {
         return Attribute::make(
-            set: fn ($value) => $value ?: Str::slug($this->titulo),
+            get: fn ($value) => $value ?: Str::slug($this->titulo),
         );
     }
 
+    protected function ativo(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->status === 'publicado',
+        );
+    }
+
+    // Mutators
     protected function tags(): Attribute
     {
         return Attribute::make(
@@ -281,18 +315,18 @@ class Documento extends Model
 
     public function temArquivo()
     {
-        return !empty($this->arquivo_caminho) && Storage::exists($this->arquivo_caminho);
+        return !empty($this->arquivo_path) && Storage::disk('public')->exists($this->arquivo_path);
     }
 
     public function isPdf()
     {
-        return $this->arquivo_tipo === 'application/pdf' || 
+        return $this->arquivo_mime_type === 'application/pdf' || 
                strtolower($this->extensao_arquivo) === 'pdf';
     }
 
     public function isImagem()
     {
-        return str_starts_with($this->arquivo_tipo, 'image/');
+        return str_starts_with($this->arquivo_mime_type, 'image/');
     }
 
     public function isDocumento()
@@ -322,6 +356,13 @@ class Documento extends Model
         $this->increment('downloads');
     }
 
+    public function getArquivoTamanhoFormatado()
+    {
+        return $this->arquivo_tamanho 
+            ? $this->formatarTamanhoArquivo($this->arquivo_tamanho)
+            : null;
+    }
+
     public function adicionarTag($tag)
     {
         $tags = $this->tags ?? [];
@@ -346,13 +387,13 @@ class Documento extends Model
 
     public function obterMetadata($chave, $default = null)
     {
-        return data_get($this->metadata, $chave, $default);
+        return data_get($this->metadados, $chave, $default);
     }
 
     public function gerarHash()
     {
         if ($this->temArquivo()) {
-            $conteudo = Storage::get($this->arquivo_caminho);
+            $conteudo = Storage::disk('public')->get($this->arquivo_path);
             return hash('sha256', $conteudo);
         }
         return null;
@@ -360,17 +401,17 @@ class Documento extends Model
 
     public function verificarIntegridade()
     {
-        if (!$this->arquivo_hash || !$this->temArquivo()) {
+        if (!$this->hash_arquivo || !$this->temArquivo()) {
             return false;
         }
         
-        return $this->arquivo_hash === $this->gerarHash();
+        return $this->hash_arquivo === $this->gerarHash();
     }
 
     public function gerarNumeroSequencial($ano = null)
     {
         $ano = $ano ?: now()->year;
-        $ultimoNumero = static::where('ano_documento', $ano)
+        $ultimoNumero = static::whereYear('data_documento', $ano)
                              ->where('tipo', $this->tipo)
                              ->max('numero_documento') ?? 0;
         return $ultimoNumero + 1;
@@ -406,29 +447,42 @@ class Documento extends Model
         parent::boot();
 
         static::creating(function ($documento) {
-            if (empty($documento->slug)) {
+            if (empty($documento->slug) && !empty($documento->titulo)) {
                 $documento->slug = Str::slug($documento->titulo);
+                
+                // Garantir que o slug seja único
+                $originalSlug = $documento->slug;
+                $counter = 1;
+                while (static::where('slug', $documento->slug)->exists()) {
+                    $documento->slug = $originalSlug . '-' . $counter;
+                    $counter++;
+                }
             }
             
             if (empty($documento->numero_documento) && $documento->tipo) {
-                $documento->numero_documento = $documento->gerarNumeroSequencial($documento->ano_documento);
-            }
-            
-            if (empty($documento->ano_documento)) {
-                $documento->ano_documento = now()->year;
+                $anoDocumento = $documento->data_documento?->year ?? now()->year;
+                $documento->numero_documento = $documento->gerarNumeroSequencial($anoDocumento);
             }
         });
 
         static::updating(function ($documento) {
             if ($documento->isDirty('titulo') && empty($documento->slug)) {
                 $documento->slug = Str::slug($documento->titulo);
+                
+                // Garantir que o slug seja único
+                $originalSlug = $documento->slug;
+                $counter = 1;
+                while (static::where('slug', $documento->slug)->where('id', '!=', $documento->id)->exists()) {
+                    $documento->slug = $originalSlug . '-' . $counter;
+                    $counter++;
+                }
             }
         });
 
         static::deleting(function ($documento) {
             // Remove arquivo físico quando documento é excluído
             if ($documento->temArquivo()) {
-                Storage::delete($documento->arquivo_caminho);
+                Storage::disk('public')->delete($documento->arquivo_path);
             }
         });
     }
@@ -441,15 +495,14 @@ class Documento extends Model
             'descricao' => 'nullable|string|max:1000',
             'tipo' => 'required|in:ata,lei,decreto,resolucao,portaria,oficio,requerimento,indicacao,mocao,emenda,substitutivo,parecer,relatorio,contrato,convenio,edital,outros',
             'categoria' => 'required|in:legislativo,administrativo,juridico,financeiro,transparencia,licitacao,recursos_humanos,protocolo,outros',
-            'arquivo_nome' => 'nullable|string|max:255',
-            'arquivo_caminho' => 'nullable|string|max:500',
+            'arquivo_path' => 'nullable|string|max:500',
+            'arquivo_nome_original' => 'nullable|string|max:255',
             'arquivo_tamanho' => 'nullable|integer|min:0',
-            'arquivo_tipo' => 'nullable|string|max:100',
+            'arquivo_mime_type' => 'nullable|string|max:100',
             'publico' => 'boolean',
             'data_documento' => 'nullable|date',
             'data_publicacao' => 'nullable|date',
             'numero_documento' => 'nullable|integer|min:1',
-            'ano_documento' => 'nullable|integer|min:1900|max:' . (now()->year + 10),
             'autor_id' => 'nullable|exists:vereadores,id',
             'projeto_lei_id' => 'nullable|exists:projetos_lei,id',
             'sessao_id' => 'nullable|exists:sessoes,id',
@@ -470,18 +523,15 @@ class Documento extends Model
             'tipo.in' => 'O tipo deve ser: ata, lei, decreto, resolução, portaria, ofício, requerimento, indicação, moção, emenda, substitutivo, parecer, relatório, contrato, convênio, edital ou outros.',
             'categoria.required' => 'A categoria é obrigatória.',
             'categoria.in' => 'A categoria deve ser: legislativo, administrativo, jurídico, financeiro, transparência, licitação, recursos humanos, protocolo ou outros.',
-            'arquivo_nome.max' => 'O nome do arquivo não pode exceder 255 caracteres.',
-            'arquivo_caminho.max' => 'O caminho do arquivo não pode exceder 500 caracteres.',
+            'arquivo_path.max' => 'O caminho do arquivo não pode exceder 500 caracteres.',
+            'arquivo_nome_original.max' => 'O nome do arquivo não pode exceder 255 caracteres.',
             'arquivo_tamanho.integer' => 'O tamanho do arquivo deve ser um número inteiro.',
             'arquivo_tamanho.min' => 'O tamanho do arquivo deve ser maior ou igual a zero.',
-            'arquivo_tipo.max' => 'O tipo do arquivo não pode exceder 100 caracteres.',
+            'arquivo_mime_type.max' => 'O tipo do arquivo não pode exceder 100 caracteres.',
             'data_documento.date' => 'A data do documento deve ser uma data válida.',
             'data_publicacao.date' => 'A data de publicação deve ser uma data válida.',
             'numero_documento.integer' => 'O número do documento deve ser um valor inteiro.',
             'numero_documento.min' => 'O número do documento deve ser maior que zero.',
-            'ano_documento.integer' => 'O ano deve ser um valor inteiro.',
-            'ano_documento.min' => 'O ano deve ser maior que 1900.',
-            'ano_documento.max' => 'O ano não pode ser superior a ' . (now()->year + 10) . '.',
             'autor_id.exists' => 'O autor selecionado não existe.',
             'projeto_lei_id.exists' => 'O projeto de lei selecionado não existe.',
             'sessao_id.exists' => 'A sessão selecionada não existe.',
@@ -496,13 +546,14 @@ class Documento extends Model
     public static function search($query)
     {
         return self::where('publico', true)
+            ->where('status', 'publicado')
             ->where(function ($q) use ($query) {
                 $q->where('titulo', 'LIKE', "%{$query}%")
                   ->orWhere('descricao', 'LIKE', "%{$query}%")
                   ->orWhere('tipo', 'LIKE', "%{$query}%")
                   ->orWhere('categoria', 'LIKE', "%{$query}%")
-                  ->orWhere('arquivo_nome', 'LIKE', "%{$query}%")
-                  ->orWhereRaw("CONCAT(numero_documento, '/', ano_documento) LIKE ?", ["%{$query}%"]);
+                  ->orWhere('arquivo_nome_original', 'LIKE', "%{$query}%")
+                  ->orWhere('numero_documento', 'LIKE', "%{$query}%");
             })
             ->orderBy('data_documento', 'desc');
     }
@@ -514,7 +565,7 @@ class Documento extends Model
             'descricao' => $this->descricao,
             'tipo' => $this->tipo,
             'categoria' => $this->categoria,
-            'numero_ano' => $this->numero_documento . '/' . $this->ano_documento,
+            'numero_documento' => $this->numero_documento,
             'tags' => is_array($this->tags) ? implode(' ', $this->tags) : '',
         ];
     }

@@ -51,7 +51,6 @@ class Sessao extends Model
         'ata' => 'array',
         'presencas' => 'array',
         'votacoes' => 'array',
-        'transmissao_online' => 'boolean',
         'gravacao_disponivel' => 'boolean',
         'video_disponivel' => 'boolean',
         'data_gravacao' => 'datetime'

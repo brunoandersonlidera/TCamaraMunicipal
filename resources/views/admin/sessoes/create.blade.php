@@ -161,12 +161,43 @@
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="pauta" class="form-label">Pauta <span class="text-danger">*</span></label>
-                            <textarea class="form-control @error('pauta') is-invalid @enderror" 
-                                      id="pauta" name="pauta" rows="6" required 
-                                      placeholder="Descreva a pauta da sessão...">{{ old('pauta') }}</textarea>
+                            <label class="form-label">Pauta <span class="text-danger">*</span></label>
+                            <div id="pauta-container">
+                                @if(old('pauta'))
+                                    @foreach(old('pauta') as $index => $item)
+                                        <div class="pauta-item mb-2">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control @error('pauta.'.$index) is-invalid @enderror" 
+                                                       name="pauta[]" value="{{ $item }}" 
+                                                       placeholder="Item da pauta..." required>
+                                                <button type="button" class="btn btn-outline-danger remove-pauta-item" 
+                                                        onclick="removePautaItem(this)">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                            @error('pauta.'.$index)
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                                            @enderror
+                                        </div>
+                                    @endforeach
+                                @else
+                                    <div class="pauta-item mb-2">
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" name="pauta[]" 
+                                                   placeholder="Item da pauta..." required>
+                                            <button type="button" class="btn btn-outline-danger remove-pauta-item" 
+                                                    onclick="removePautaItem(this)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+                            <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="addPautaItem()">
+                                <i class="fas fa-plus me-1"></i>Adicionar Item
+                            </button>
                             @error('pauta')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
                         </div>
                         
@@ -264,11 +295,12 @@
                         <h5 class="mb-0"><i class="fas fa-users me-2"></i>Vereadores Presentes</h5>
                     </div>
                     <div class="card-body">
-                        <div class="row">
+                        <div class="row" id="vereadores-container">
                             @foreach($vereadores as $vereador)
                             <div class="col-md-4 col-sm-6">
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" 
+                                    <input class="form-check-input vereador-checkbox" 
+                                           type="checkbox" 
                                            id="vereador_{{ $vereador->id }}" 
                                            name="vereadores_presentes[]" 
                                            value="{{ $vereador->id }}"
@@ -289,12 +321,12 @@
                             </div>
                         @else
                             <div class="mt-3">
-                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllVereadores()">
-                                    <i class="fas fa-check-square me-2"></i>Selecionar Todos
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="deselectAllVereadores()">
-                                    <i class="fas fa-square me-2"></i>Desmarcar Todos
-                                </button>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Atualmente <span id="contador-presentes">0</span> vereador(es) marcado(s) como presente(s)
+                                    </small>
+                                </div>
                             </div>
                         @endif
                     </div>
@@ -512,80 +544,9 @@
 @endsection
 
 @push('styles')
-<style>
-.form-check-label {
-    cursor: pointer;
-}
-
-.admin-card .card-header {
-    background-color: #f8f9fa;
-    border-bottom: 1px solid #dee2e6;
-}
-
-.form-text {
-    font-size: 0.875em;
-}
-
-.is-invalid {
-    border-color: #dc3545;
-}
-
-.invalid-feedback {
-    display: block;
-}
-</style>
+<link rel="stylesheet" href="{{ asset('css/sessoes.css') }}">
 @endpush
 
 @push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Contador de caracteres para título
-    const tituloInput = document.getElementById('titulo');
-    const tituloCount = document.getElementById('tituloCount');
-    
-    function updateTituloCount() {
-        const count = tituloInput.value.length;
-        tituloCount.textContent = count;
-        tituloCount.className = count > 255 ? 'text-danger' : '';
-    }
-    
-    tituloInput.addEventListener('input', updateTituloCount);
-    updateTituloCount(); // Inicializar contador
-
-    // Controle de exibição dos campos de vídeo
-    const videoDisponivelCheckbox = document.getElementById('video_disponivel');
-    const videoFields = document.getElementById('video-fields');
-    
-    if (videoDisponivelCheckbox && videoFields) {
-        videoDisponivelCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                videoFields.style.display = 'block';
-            } else {
-                videoFields.style.display = 'none';
-                // Limpar campos quando desmarcar
-                document.getElementById('video_url').value = '';
-                document.getElementById('plataforma_video').value = '';
-                document.getElementById('thumbnail_url').value = '';
-                document.getElementById('duracao_video').value = '';
-                document.getElementById('data_gravacao').value = '';
-                document.getElementById('descricao_video').value = '';
-            }
-        });
-    }
-});
-
-function selectAllVereadores() {
-    const checkboxes = document.querySelectorAll('input[name="vereadores_presentes[]"]');
-    checkboxes.forEach(checkbox => {
-        checkbox.checked = true;
-    });
-}
-
-function deselectAllVereadores() {
-    const checkboxes = document.querySelectorAll('input[name="vereadores_presentes[]"]');
-    checkboxes.forEach(checkbox => {
-        checkbox.checked = false;
-    });
-}
-</script>
+<script src="{{ asset('js/sessoes.js') }}"></script>
 @endpush

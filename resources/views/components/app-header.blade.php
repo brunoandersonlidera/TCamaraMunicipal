@@ -104,11 +104,15 @@
             </div>
         @endif
         
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
+        <!-- Botão para abrir sidebar mobile -->
+        <button class="mobile-menu-toggle d-lg-none ms-auto" type="button" aria-label="Toggle navigation" id="mobile-menu-btn">
+            <span class="hamburger-line"></span>
+            <span class="hamburger-line"></span>
+            <span class="hamburger-line"></span>
         </button>
         
-        <div class="collapse navbar-collapse" id="navbarNav">
+        <!-- Menu Desktop -->
+        <div class="d-none d-lg-flex navbar-nav-desktop" id="navbarNav">
             <ul class="navbar-nav me-auto">
                 @foreach($menusHeader as $menu)
                     @if($menu->podeExibir())
@@ -218,3 +222,83 @@
         </div>
     </div>
 </nav>
+
+<!-- Overlay para fechar sidebar -->
+<div class="mobile-sidebar-overlay d-lg-none"></div>
+
+<!-- Sidebar Mobile -->
+<div class="mobile-sidebar d-lg-none">
+    <div class="mobile-sidebar-header">
+        <div class="mobile-sidebar-brand">
+            @if($brasao)
+                <img src="{{ $brasao }}" alt="Brasão" class="mobile-sidebar-logo">
+            @endif
+            <span class="mobile-sidebar-title">{{ $nomeCamara }}</span>
+        </div>
+        <button class="mobile-sidebar-close" type="button" aria-label="Fechar menu">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+    
+    <div class="mobile-sidebar-body">
+        <ul class="mobile-nav">
+            @foreach($menusHeader as $menu)
+                <x-menu-item :menu="$menu" mobile="true" />
+            @endforeach
+        </ul>
+        
+        <!-- Área do usuário no sidebar -->
+        <div class="mobile-user-area">
+            @auth
+                <div class="mobile-user-info">
+                    <div class="mobile-user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="mobile-user-details">
+                        <span class="mobile-user-name">{{ Auth::user()->name }}</span>
+                        <span class="mobile-user-email">{{ Auth::user()->email }}</span>
+                    </div>
+                </div>
+                
+                <div class="mobile-user-actions">
+                    @if(Auth::user()->hasRole('admin'))
+                        <a href="{{ route('admin.dashboard') }}" class="mobile-user-link">
+                            <i class="fas fa-tachometer-alt me-2"></i>Painel Admin
+                        </a>
+                    @endif
+                    
+                    @if(Auth::user()->hasRole('ouvidor'))
+                        <a href="{{ route('ouvidor.dashboard') }}" class="mobile-user-link">
+                            <i class="fas fa-headset me-2"></i>Painel Ouvidor
+                        </a>
+                    @endif
+                    
+                    <a href="{{ route('cidadao.dashboard') }}" class="mobile-user-link">
+                        <i class="fas fa-user me-2"></i>Meu Perfil
+                    </a>
+                    
+                    <a href="{{ route('logout') }}" class="mobile-user-link logout" 
+                       onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                        <i class="fas fa-sign-out-alt me-2"></i>Sair
+                    </a>
+                    
+                    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
+                        @csrf
+                    </form>
+                </div>
+            @else
+                <div class="mobile-guest-actions">
+                    <a href="{{ route('login') }}" class="mobile-user-link">
+                        <i class="fas fa-sign-in-alt me-2"></i>Entrar
+                    </a>
+                    <a href="{{ route('register') }}" class="mobile-user-link">
+                        <i class="fas fa-user-plus me-2"></i>Cadastrar-se
+                    </a>
+                    <a href="{{ route('esic.create') }}" class="mobile-user-link">
+                        <i class="fas fa-file-alt me-2"></i>Solicitar Informação
+                    </a>
+                </div>
+            @endauth
+        </div>
+    </div>
+</div>

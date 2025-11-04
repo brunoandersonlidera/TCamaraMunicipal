@@ -108,34 +108,45 @@ class DocumentoController extends Controller
         $request->validate([
             'titulo' => 'required|string|max:255',
             'categoria' => 'required|string|max:100',
-            'numero' => 'nullable|string|max:50',
+            'tipo' => 'required|in:ata,lei,decreto,resolucao,portaria,edital,contrato,balancete,relatorio,outros',
+            'numero_documento' => 'nullable|string|max:50',
             'data_documento' => 'required|date',
             'descricao' => 'nullable|string',
             'arquivo' => 'required|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx|max:10240', // 10MB
+            'status' => 'nullable|in:rascunho,publicado,arquivado',
+            'publico' => 'boolean',
             'ativo' => 'boolean',
-            'destaque' => 'boolean',
             'observacoes' => 'nullable|string'
         ]);
 
         $documento = new Documento();
         $documento->titulo = $request->titulo;
         $documento->categoria = $request->categoria;
-        $documento->numero = $request->numero;
+        $documento->tipo = $request->tipo;
+        $documento->numero_documento = $request->numero_documento;
         $documento->data_documento = $request->data_documento;
         $documento->descricao = $request->descricao;
-        $documento->ativo = $request->boolean('ativo', true);
-        $documento->destaque = $request->boolean('destaque', false);
+        
+        // Processar o campo 'ativo' - converte para status
+        if ($request->has('ativo')) {
+            $documento->status = $request->boolean('ativo') ? 'publicado' : 'arquivado';
+        } else {
+            $documento->status = $request->status ?? 'publicado';
+        }
+        
+        $documento->publico = $request->boolean('publico', true);
         $documento->observacoes = $request->observacoes;
+        $documento->usuario_upload_id = auth()->id();
 
         // Upload do arquivo
         if ($request->hasFile('arquivo')) {
             $arquivo = $request->file('arquivo');
             $nomeArquivo = time() . '_' . Str::slug($request->titulo) . '.' . $arquivo->getClientOriginalExtension();
             $caminhoArquivo = $arquivo->storeAs('documentos', $nomeArquivo, 'public');
-            $documento->arquivo = $caminhoArquivo;
-            $documento->nome_original = $arquivo->getClientOriginalName();
-            $documento->tamanho = $arquivo->getSize();
-            $documento->tipo_mime = $arquivo->getMimeType();
+            $documento->arquivo_path = $caminhoArquivo;
+            $documento->arquivo_nome_original = $arquivo->getClientOriginalName();
+            $documento->arquivo_tamanho = $arquivo->getSize();
+            $documento->arquivo_mime_type = $arquivo->getMimeType();
         }
 
         $documento->save();
@@ -185,38 +196,48 @@ class DocumentoController extends Controller
         $request->validate([
             'titulo' => 'required|string|max:255',
             'categoria' => 'required|string|max:100',
-            'numero' => 'nullable|string|max:50',
+            'tipo' => 'required|in:ata,lei,decreto,resolucao,portaria,edital,contrato,balancete,relatorio,outros',
+            'numero_documento' => 'nullable|string|max:50',
             'data_documento' => 'required|date',
             'descricao' => 'nullable|string',
             'arquivo' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx|max:10240', // 10MB
+            'status' => 'nullable|in:rascunho,publicado,arquivado',
+            'publico' => 'boolean',
             'ativo' => 'boolean',
-            'destaque' => 'boolean',
             'observacoes' => 'nullable|string'
         ]);
 
         $documento->titulo = $request->titulo;
         $documento->categoria = $request->categoria;
-        $documento->numero = $request->numero;
+        $documento->tipo = $request->tipo;
+        $documento->numero_documento = $request->numero_documento;
         $documento->data_documento = $request->data_documento;
         $documento->descricao = $request->descricao;
-        $documento->ativo = $request->boolean('ativo', true);
-        $documento->destaque = $request->boolean('destaque', false);
+        
+        // Processar o campo 'ativo' - converte para status
+        if ($request->has('ativo')) {
+            $documento->status = $request->boolean('ativo') ? 'publicado' : 'arquivado';
+        } else {
+            $documento->status = $request->status ?? $documento->status;
+        }
+        
+        $documento->publico = $request->boolean('publico', $documento->publico);
         $documento->observacoes = $request->observacoes;
 
         // Upload do novo arquivo (se fornecido)
         if ($request->hasFile('arquivo')) {
             // Remove o arquivo antigo
-            if ($documento->arquivo && Storage::disk('public')->exists($documento->arquivo)) {
-                Storage::disk('public')->delete($documento->arquivo);
+            if ($documento->arquivo_path && Storage::disk('public')->exists($documento->arquivo_path)) {
+                Storage::disk('public')->delete($documento->arquivo_path);
             }
 
             $arquivo = $request->file('arquivo');
             $nomeArquivo = time() . '_' . Str::slug($request->titulo) . '.' . $arquivo->getClientOriginalExtension();
             $caminhoArquivo = $arquivo->storeAs('documentos', $nomeArquivo, 'public');
-            $documento->arquivo = $caminhoArquivo;
-            $documento->nome_original = $arquivo->getClientOriginalName();
-            $documento->tamanho = $arquivo->getSize();
-            $documento->tipo_mime = $arquivo->getMimeType();
+            $documento->arquivo_path = $caminhoArquivo;
+            $documento->arquivo_nome_original = $arquivo->getClientOriginalName();
+            $documento->arquivo_tamanho = $arquivo->getSize();
+            $documento->arquivo_mime_type = $arquivo->getMimeType();
         }
 
         $documento->save();
@@ -231,8 +252,8 @@ class DocumentoController extends Controller
     public function destroy(Documento $documento)
     {
         // Remove o arquivo do storage
-        if ($documento->arquivo && Storage::disk('public')->exists($documento->arquivo)) {
-            Storage::disk('public')->delete($documento->arquivo);
+        if ($documento->arquivo_path && Storage::disk('public')->exists($documento->arquivo_path)) {
+            Storage::disk('public')->delete($documento->arquivo_path);
         }
 
         $documento->delete();
@@ -246,10 +267,11 @@ class DocumentoController extends Controller
      */
     public function toggleStatus(Documento $documento)
     {
-        $documento->ativo = !$documento->ativo;
+        // Alterna entre publicado e arquivado
+        $documento->status = $documento->status === 'publicado' ? 'arquivado' : 'publicado';
         $documento->save();
 
-        $status = $documento->ativo ? 'ativado' : 'desativado';
+        $status = $documento->status === 'publicado' ? 'publicado' : 'arquivado';
         
         return redirect()->back()
                         ->with('success', "Documento {$status} com sucesso!");
@@ -260,13 +282,13 @@ class DocumentoController extends Controller
      */
     public function download(Documento $documento)
     {
-        if (!$documento->arquivo || !Storage::disk('public')->exists($documento->arquivo)) {
+        if (!$documento->arquivo_path || !Storage::disk('public')->exists($documento->arquivo_path)) {
             return redirect()->back()
                            ->with('error', 'Arquivo não encontrado!');
         }
 
-        $caminhoCompleto = Storage::disk('public')->path($documento->arquivo);
-        $nomeDownload = $documento->nome_original ?: basename($documento->arquivo);
+        $caminhoCompleto = Storage::disk('public')->path($documento->arquivo_path);
+        $nomeDownload = $documento->arquivo_nome_original ?: basename($documento->arquivo_path);
 
         return response()->download($caminhoCompleto, $nomeDownload);
     }
@@ -278,14 +300,15 @@ class DocumentoController extends Controller
     {
         return [
             'total' => Documento::count(),
-            'ativos' => Documento::where('ativo', true)->count(),
-            'inativos' => Documento::where('ativo', false)->count(),
-            'destaques' => Documento::where('destaque', true)->count(),
+            'publicados' => Documento::where('status', 'publicado')->count(),
+            'rascunhos' => Documento::where('status', 'rascunho')->count(),
+            'arquivados' => Documento::where('status', 'arquivado')->count(),
+            'publicos' => Documento::where('publico', true)->count(),
             'por_categoria' => Documento::selectRaw('categoria, COUNT(*) as total')
                                       ->groupBy('categoria')
                                       ->orderBy('total', 'desc')
                                       ->get(),
-            'recentes' => Documento::where('ativo', true)
+            'recentes' => Documento::where('status', 'publicado')
                                   ->orderBy('created_at', 'desc')
                                   ->limit(5)
                                   ->get()

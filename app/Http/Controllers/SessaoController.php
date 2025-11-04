@@ -168,17 +168,35 @@ class SessaoController extends Controller
 
     public function show(Sessao $sessao)
     {
-        // Carregar relacionamentos
+        // Carregar relacionamentos básicos
         $sessao->load([
             'presidenteSessao', 
             'secretarioSessao', 
-            'vereadores' => function($query) {
-                $query->orderBy('nome');
-            },
             'projetosLei' => function($query) {
                 $query->orderBy('numero');
             }
         ]);
+
+        // Buscar todos os vereadores ativos
+        $todosVereadores = \App\Models\Vereador::orderBy('nome')->get();
+        
+        // Buscar IDs dos vereadores presentes nesta sessão
+        $vereadoresPresentes = \DB::table('sessao_vereador')
+            ->where('sessao_id', $sessao->id)
+            ->where('presente', 1)
+            ->pluck('vereador_id')
+            ->toArray();
+
+        // Separar vereadores em presentes e ausentes
+        $vereadores = $todosVereadores->map(function($vereador) use ($vereadoresPresentes) {
+            $vereador->presente = in_array($vereador->id, $vereadoresPresentes);
+            return $vereador;
+        });
+
+        // Adicionar coleções separadas para facilitar o uso na view
+        $sessao->vereadores = $vereadores;
+        $sessao->vereadoresPresentes = $vereadores->where('presente', true);
+        $sessao->vereadoresAusentes = $vereadores->where('presente', false);
 
         // Sessões relacionadas (mesmo tipo e legislatura)
         $sessoesRelacionadas = Sessao::where('id', '!=', $sessao->id)

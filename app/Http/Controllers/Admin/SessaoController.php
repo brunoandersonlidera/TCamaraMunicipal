@@ -93,8 +93,8 @@ class SessaoController extends Controller
             'legislatura' => 'required|integer|min:2000|max:' . (date('Y') + 10),
             'presidente_id' => 'nullable|exists:vereadores,id',
             'secretario_id' => 'nullable|exists:vereadores,id',
-            'vereadores' => 'array',
-            'vereadores.*' => 'exists:vereadores,id',
+            'vereadores_presentes' => 'array',
+            'vereadores_presentes.*' => 'exists:vereadores,id',
             'projetos_lei' => 'array',
             'projetos_lei.*' => 'exists:projetos_lei,id',
             'transmissao_online' => 'nullable|url',
@@ -117,9 +117,9 @@ class SessaoController extends Controller
         ]);
 
         // Sincronizar vereadores presentes
-        if ($request->has('vereadores')) {
+        if ($request->has('vereadores_presentes')) {
             $presencas = [];
-            foreach ($request->vereadores as $vereadorId) {
+            foreach ($request->vereadores_presentes as $vereadorId) {
                 $presencas[$vereadorId] = ['presente' => true];
             }
             $sessao->vereadores()->sync($presencas);
@@ -137,7 +137,8 @@ class SessaoController extends Controller
     public function show(Sessao $sessao)
     {
         $sessao->load(['vereadores', 'presidenteSessao', 'secretarioSessao', 'projetosLei']);
-        return view('admin.sessoes.show', compact('sessao'));
+        $totalVereadores = Vereador::ativos()->count();
+        return view('admin.sessoes.show', compact('sessao', 'totalVereadores'));
     }
 
     public function edit(Sessao $sessao)
@@ -169,8 +170,8 @@ class SessaoController extends Controller
             'presidente_id' => 'nullable|exists:vereadores,id',
             'secretario_id' => 'nullable|exists:vereadores,id',
             'status' => 'required|in:agendada,em_andamento,finalizada,cancelada',
-            'vereadores' => 'array',
-            'vereadores.*' => 'exists:vereadores,id',
+            'vereadores_presentes' => 'array',
+            'vereadores_presentes.*' => 'exists:vereadores,id',
             'projetos_lei' => 'array',
             'projetos_lei.*' => 'exists:projetos_lei,id',
             'transmissao_online' => 'nullable|url',
@@ -228,9 +229,9 @@ class SessaoController extends Controller
         ]);
 
         // Sincronizar vereadores presentes
-        if ($request->has('vereadores')) {
+        if ($request->has('vereadores_presentes')) {
             $presencas = [];
-            foreach ($request->vereadores as $vereadorId) {
+            foreach ($request->vereadores_presentes as $vereadorId) {
                 $presencas[$vereadorId] = ['presente' => true];
             }
             $sessao->vereadores()->sync($presencas);

@@ -56,7 +56,9 @@ main {
     max-width: none;
     object-fit: contain;
     filter: brightness(1.1) contrast(1.1);
-    transition: all 0.3s ease;
+    transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    position: relative;
+    overflow: hidden;
 }
 
 @media (max-width: 576px) {
@@ -278,6 +280,294 @@ nav.navbar-custom .navbar-nav .dropdown:hover .dropdown-menu {
 .nav-link-auth:hover {
     background-color: rgba(255, 255, 255, 0.2);
     transform: translateY(-1px);
+}
+
+/* Botão Hamburger Mobile */
+.mobile-menu-toggle {
+    background: none;
+    border: none;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    width: 30px;
+    height: 30px;
+    position: relative;
+    z-index: 1070;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+.mobile-menu-toggle:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.mobile-menu-toggle:focus {
+    outline: none;
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* Garantir visibilidade em dispositivos móveis */
+@media (max-width: 991.98px) {
+    .mobile-menu-toggle {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+}
+
+.hamburger-line {
+    width: 25px;
+    height: 3px;
+    background-color: #fff;
+    border-radius: 2px;
+    transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    transform-origin: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.mobile-menu-toggle.active .hamburger-line:nth-child(1) {
+    transform: rotate(45deg) translate(6px, 6px);
+    background-color: #ff6b6b;
+}
+
+.mobile-menu-toggle.active .hamburger-line:nth-child(2) {
+    opacity: 0;
+    transform: scale(0);
+}
+
+.mobile-menu-toggle.active .hamburger-line:nth-child(3) {
+    transform: rotate(-45deg) translate(6px, -6px);
+    background-color: #ff6b6b;
+}
+
+/* Sidebar Mobile - Design Moderno */
+.mobile-sidebar {
+    position: fixed;
+    top: 0;
+    left: -350px;
+    width: 350px;
+    height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    z-index: 1065;
+    transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-shadow: 5px 0 30px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(10px);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mobile-sidebar.active {
+    left: 0;
+    transform: translateX(0) scale(1);
+    animation: slideInFromLeft 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.mobile-sidebar-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1064;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    backdrop-filter: blur(8px);
+}
+
+.mobile-sidebar-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    animation: fadeIn 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.mobile-sidebar-header {
+    padding: 25px 20px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    backdrop-filter: blur(10px);
+    position: relative;
+}
+
+.mobile-sidebar-brand {
+    display: flex;
+    align-items: center;
+    flex: 1;
+}
+
+.mobile-sidebar-logo {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    margin-right: 12px;
+    border-radius: 8px;
+}
+
+.mobile-sidebar-title {
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.mobile-sidebar-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 20px;
+    padding: 8px;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+}
+
+.mobile-sidebar-close:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: rotate(90deg);
+}
+
+.mobile-sidebar-body {
+    padding: 20px 0;
+}
+
+/* Menu Mobile */
+.mobile-nav {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.mobile-nav-item {
+    margin: 0 15px 12px 15px;
+    opacity: 0;
+    transform: translateX(-30px) scale(0.95);
+    animation: slideInStaggered 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.mobile-nav-item:hover {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 100%);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+/* Animações removidas para melhor performance */
+
+/* Estilos dos itens simples já definidos no bloco padronizado acima */
+
+/* Área do Usuário Mobile */
+.mobile-user-area {
+    margin-top: 30px;
+    padding: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    opacity: 0;
+    transform: translateY(20px);
+    animation: slideUpFade 0.6s ease-out 0.5s forwards;
+}
+
+.mobile-user-info {
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+}
+
+.mobile-user-avatar {
+    margin-right: 12px;
+}
+
+.mobile-user-avatar i {
+    font-size: 40px;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.mobile-user-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.mobile-user-name {
+    color: #fff;
+    font-weight: 600;
+    font-size: 16px;
+    margin-bottom: 2px;
+}
+
+.mobile-user-email {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 14px;
+}
+
+.mobile-user-actions,
+.mobile-guest-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mobile-user-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mobile-user-link:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    transform: translateX(4px);
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.mobile-user-link::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+}
+
+.mobile-user-link:active::before {
+    width: 300px;
+    height: 300px;
+}
+
+.mobile-user-link.logout {
+    background: rgba(220, 53, 69, 0.2);
+    border-color: rgba(220, 53, 69, 0.3);
+}
+
+.mobile-user-link.logout:hover {
+    background: rgba(220, 53, 69, 0.3);
+    border-color: rgba(220, 53, 69, 0.5);
 }
 
 /* Responsividade para dispositivos móveis */
@@ -685,9 +975,174 @@ nav.navbar-custom .navbar-nav .dropdown:hover .dropdown-menu {
         padding: 0 !important;
     }
     
-    /* Estilo do acordeão mobile */
-    .mobile-accordion {
+    /* Menu Mobile Padronizado - Design Limpo e Fluido */
+    .mobile-sidebar .mobile-nav-item {
+        margin: 0 15px 8px 15px;
+    }
+    
+    /* Estilo base para todos os itens do menu (simples e acordeão) */
+    .mobile-sidebar .mobile-nav-link,
+    .mobile-sidebar .mobile-accordion-button {
+        display: flex;
+        align-items: center;
         width: 100%;
+        padding: 16px 20px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        color: rgba(255, 255, 255, 0.9) !important;
+        font-size: 16px;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    /* Hover para todos os itens */
+    .mobile-sidebar .mobile-nav-link:hover,
+    .mobile-sidebar .mobile-accordion-button:hover {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.25);
+        color: #fff !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    
+    /* Ícones padronizados */
+    .mobile-sidebar .mobile-nav-link .menu-icon,
+    .mobile-sidebar .mobile-accordion-button .menu-icon {
+        margin-right: 12px;
+        font-size: 16px;
+        width: 20px;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.8);
+        transition: all 0.2s ease;
+    }
+    
+    .mobile-sidebar .mobile-nav-link:hover .menu-icon,
+    .mobile-sidebar .mobile-accordion-button:hover .menu-icon {
+        color: #fff;
+        transform: scale(1.05);
+    }
+    
+    /* Seta para itens com submenu */
+    .mobile-sidebar .mobile-accordion-button .accordion-icon {
+        margin-left: auto;
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.7);
+        transition: all 0.2s ease;
+    }
+    
+    .mobile-sidebar .mobile-accordion-button[aria-expanded="true"] .accordion-icon {
+        transform: rotate(180deg);
+        color: #fff;
+    }
+    
+    /* Estado expandido do acordeão */
+    .mobile-sidebar .mobile-accordion-button[aria-expanded="true"] {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.2);
+        margin-bottom: 4px;
+        border-bottom-left-radius: 4px;
+        border-bottom-right-radius: 4px;
+    }
+    
+    /* Estilo para itens de link simples (sem sub-itens) */
+    .mobile-sidebar .mobile-nav li a.item-simples {
+        display: block;
+        padding: 15px 20px;
+        text-decoration: none;
+        color: #f1f1f1;
+        transition: background-color 0.3s;
+    }
+
+    .mobile-sidebar .mobile-nav li a.item-simples:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Estilo para o botão que ativa o acordeão */
+    .mobile-sidebar .botao-acordeao {
+        display: block;
+        width: 100%;
+        padding: 15px 20px;
+        background-color: transparent;
+        color: white;
+        border: none;
+        outline: none;
+        text-align: left;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background-color 0.3s;
+    }
+
+    .mobile-sidebar .botao-acordeao:hover,
+    .mobile-sidebar .botao-acordeao.ativo {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Ícone de "+" e "-" para indicar estado */
+    .mobile-sidebar .botao-acordeao::after {
+        content: '+';
+        font-size: 18px;
+        font-weight: bold;
+        float: right;
+        margin-left: 5px;
+    }
+
+    .mobile-sidebar .botao-acordeao.ativo::after {
+        content: '−';
+    }
+
+    /* O painel (lista de sub-itens) */
+    .mobile-sidebar .painel-acordeao {
+        padding: 0;
+        background-color: rgba(0, 0, 0, 0.2);
+        list-style-type: none;
+        margin: 0;
+        
+        /* A mágica do acordeão: escondido por padrão */
+        max-height: 0 !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        
+        /* Transições suaves */
+        transition: max-height 0.35s ease-out, opacity 0.35s ease-out !important;
+        
+        /* Força o comportamento */
+        display: block !important;
+        visibility: visible !important;
+    }
+
+    /* Regra mais específica para garantir que funcione */
+    .mobile-sidebar .mobile-nav .painel-acordeao {
+        max-height: 0 !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        transition: max-height 0.35s ease-out, opacity 0.35s ease-out !important;
+        display: block !important;
+        visibility: visible !important;
+    }
+
+    /* Estado aberto do accordion */
+    .mobile-sidebar .botao-acordeao.ativo + .painel-acordeao {
+        opacity: 1 !important;
+        overflow: visible !important;
+    }
+
+    /* Estilo dos links dentro do painel (sub-itens) */
+    .mobile-sidebar .painel-acordeao li a {
+        display: block;
+        padding: 12px 30px;
+        text-decoration: none;
+        color: #ddd;
+        font-size: 14px;
+        transition: background-color 0.3s;
+    }
+
+    .mobile-sidebar .painel-acordeao li a:hover {
+        background-color: rgba(255, 255, 255, 0.1);
     }
     
     .mobile-accordion-item {
@@ -750,14 +1205,7 @@ nav.navbar-custom .navbar-nav .dropdown:hover .dropdown-menu {
         text-align: center;
     }
     
-    /* Conteúdo do acordeão */
-    .mobile-accordion-collapse {
-        background: rgba(0, 0, 0, 0.2);
-        border-radius: 0 0 8px 8px;
-        margin-top: -2px;
-        overflow: hidden;
-        transition: all 0.3s ease;
-    }
+    /* Conteúdo do acordeão - regra movida para .mobile-sidebar .mobile-accordion-collapse */
     
     .mobile-accordion-body {
         padding: 8px 0;
@@ -801,13 +1249,27 @@ nav.navbar-custom .navbar-nav .dropdown:hover .dropdown-menu {
         text-align: center;
     }
     
-    /* Animação de slide para o conteúdo */
-    .mobile-accordion-collapse.collapsing {
-        transition: height 0.3s ease;
+    /* Regras duplicadas removidas - mantendo apenas as regras principais */
+    
+    /* Keyframes para animações */
+    @keyframes slideInFromLeft {
+        from {
+            transform: translateX(-100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
     }
     
-    .mobile-accordion-collapse.show {
-        animation: slideDown 0.3s ease;
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
     }
     
     @keyframes slideDown {
@@ -821,11 +1283,54 @@ nav.navbar-custom .navbar-nav .dropdown:hover .dropdown-menu {
         }
     }
     
-    /* Separadores no acordeão */
-    .mobile-accordion-divider {
-        height: 1px;
-        background: rgba(255, 255, 255, 0.2);
-        margin: 8px 16px;
+    @keyframes slideUp {
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+    }
+    
+    @keyframes bounceIn {
+        0% {
+            transform: scale(0.3);
+            opacity: 0;
+        }
+        50% {
+            transform: scale(1.05);
+        }
+        70% {
+            transform: scale(0.9);
+        }
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+    
+    @keyframes slideInStaggered {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    
+    @keyframes slideUpFade {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
     
     /* Links simples no menu mobile */

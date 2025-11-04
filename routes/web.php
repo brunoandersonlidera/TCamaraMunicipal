@@ -184,9 +184,20 @@ Route::get('/verificar-email/{token}', [App\Http\Controllers\RegisterController:
 Route::get('/reenviar-verificacao', [App\Http\Controllers\RegisterController::class, 'showResendForm'])->name('verification.resend');
 Route::post('/reenviar-verificacao', [App\Http\Controllers\RegisterController::class, 'resendVerification']);
 
-// Rotas para termos e política
-Route::get('/termos-de-uso', [App\Http\Controllers\RegisterController::class, 'showTerms'])->name('terms');
-Route::get('/politica-de-privacidade', [App\Http\Controllers\RegisterController::class, 'showPrivacy'])->name('privacy');
+// Rotas para documentos legais (LGPD/GDPR)
+Route::get('/termos-de-uso', [App\Http\Controllers\LegalController::class, 'terms'])->name('terms');
+Route::get('/politica-de-privacidade', [App\Http\Controllers\LegalController::class, 'privacy'])->name('privacy');
+Route::get('/politica-de-cookies', [App\Http\Controllers\LegalController::class, 'cookies'])->name('cookies');
+
+// Rotas de consentimento e privacidade (autenticadas)
+Route::middleware('auth')->group(function () {
+    Route::post('/legal/consent', [App\Http\Controllers\LegalController::class, 'consent'])->name('legal.consent');
+    Route::get('/legal/consent-status', [App\Http\Controllers\LegalController::class, 'consentStatus'])->name('legal.consent.status');
+    Route::post('/legal/revoke-all-consents', [App\Http\Controllers\LegalController::class, 'revokeAllConsents'])->name('legal.revoke.all');
+    Route::get('/configuracoes-privacidade', [App\Http\Controllers\LegalController::class, 'privacySettings'])->name('privacy.settings');
+    Route::get('/exportar-dados', [App\Http\Controllers\LegalController::class, 'exportData'])->name('data.export');
+    Route::post('/solicitar-exclusao-dados', [App\Http\Controllers\LegalController::class, 'requestDataDeletion'])->name('data.deletion.request');
+});
 
 // Rotas de recuperação de senha
 Route::get('/esqueci-minha-senha', [App\Http\Controllers\PasswordResetController::class, 'showRequestForm'])->name('password.request');
@@ -236,12 +247,13 @@ Route::middleware(['auth'])->group(function () {
 
 // Rotas da Ouvidoria (públicas)
 Route::get('/ouvidoria', [OuvidoriaController::class, 'index'])->name('ouvidoria.index');
-Route::get('/ouvidoria/nova-manifestacao', [OuvidoriaController::class, 'create'])->name('ouvidoria.create');
-Route::post('/ouvidoria/manifestacao', [OuvidoriaController::class, 'store'])->name('ouvidoria.store');
-Route::get('/ouvidoria/consultar', [OuvidoriaController::class, 'consultar'])->name('ouvidoria.consultar');
-
-Route::post('/ouvidoria/avaliar/{protocolo}', [OuvidoriaController::class, 'avaliar'])->name('ouvidoria.avaliar');
-Route::get('/ouvidoria/{protocolo}/anexo/{arquivo}', [OuvidoriaController::class, 'downloadAnexo'])->name('ouvidoria.download-anexo');
+Route::middleware(['data.access.audit'])->group(function () {
+    Route::get('/ouvidoria/nova-manifestacao', [OuvidoriaController::class, 'create'])->name('ouvidoria.create');
+    Route::post('/ouvidoria/manifestacao', [OuvidoriaController::class, 'store'])->name('ouvidoria.store');
+    Route::get('/ouvidoria/consultar', [OuvidoriaController::class, 'consultar'])->name('ouvidoria.consultar');
+    Route::post('/ouvidoria/avaliar/{protocolo}', [OuvidoriaController::class, 'avaliar'])->name('ouvidoria.avaliar');
+    Route::get('/ouvidoria/{protocolo}/anexo/{arquivo}', [OuvidoriaController::class, 'downloadAnexo'])->name('ouvidoria.download-anexo');
+});
 
 // Rotas ESIC (Sistema Eletrônico de Informações ao Cidadão)
 // Área pública - sem autenticação
@@ -249,12 +261,14 @@ Route::get('/esic', [App\Http\Controllers\EsicController::class, 'publicIndex'])
 Route::get('/esic/sobre', [App\Http\Controllers\EsicController::class, 'sobre'])->name('esic.sobre');
 Route::get('/esic/faq', [App\Http\Controllers\EsicController::class, 'faq'])->name('esic.faq');
 Route::get('/esic/estatisticas', [App\Http\Controllers\EsicController::class, 'estatisticas'])->name('esic.estatisticas');
-Route::get('/esic/consultar', [App\Http\Controllers\EsicController::class, 'consultar'])->name('esic.consultar');
-Route::post('/esic/consultar', [App\Http\Controllers\EsicController::class, 'consultar'])->name('esic.consultar.post');
-Route::get('/esic/solicitacao/{protocolo}', [App\Http\Controllers\EsicController::class, 'show'])->name('esic.show');
+Route::middleware(['data.access.audit'])->group(function () {
+    Route::get('/esic/consultar', [App\Http\Controllers\EsicController::class, 'consultar'])->name('esic.consultar');
+    Route::post('/esic/consultar', [App\Http\Controllers\EsicController::class, 'consultar'])->name('esic.consultar.post');
+    Route::get('/esic/solicitacao/{protocolo}', [App\Http\Controllers\EsicController::class, 'show'])->name('esic.show');
+});
 
 // Área do usuário - com autenticação (TEMPORÁRIO: removido 'verified' para teste)
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'data.access.audit'])->group(function () {
     Route::get('/esic/dashboard', [App\Http\Controllers\EsicController::class, 'dashboard'])->name('esic.dashboard');
     Route::get('/esic/nova-solicitacao', [App\Http\Controllers\EsicController::class, 'create'])->name('esic.create');
     Route::post('/esic/solicitacao', [App\Http\Controllers\EsicController::class, 'store'])->name('esic.store');
@@ -341,8 +355,13 @@ Route::prefix('calendario')->name('calendario.')->group(function () {
     });
 });
 
+// Rotas públicas de LGPD
+Route::get('/politica-privacidade', [App\Http\Controllers\Public\LgpdController::class, 'politicaPrivacidade'])->name('politica-privacidade');
+Route::get('/termos-uso', [App\Http\Controllers\Public\LgpdController::class, 'termosUso'])->name('termos-uso');
+Route::get('/lgpd', [App\Http\Controllers\Public\LgpdController::class, 'index'])->name('lgpd.index');
+
 // Rotas administrativas (protegidas por middleware de admin)
-Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
+Route::middleware(['auth', 'admin', 'data.access.audit'])->prefix('admin')->group(function () {
     Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('admin.dashboard');
     
     // Vereadores - CRUD Administrativo
@@ -363,24 +382,24 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
         ->name('admin.noticias.toggle-destaque');
 
     // Rotas para Usuários
-    Route::middleware(['permission:usuarios.listar'])->group(function () {
+    Route::middleware(['permission:usuarios.listar', 'data.access.audit'])->group(function () {
         Route::get('users', [App\Http\Controllers\Admin\UserController::class, 'index'])
             ->name('admin.users.index');
     });
     
-    Route::middleware(['permission:usuarios.criar'])->group(function () {
+    Route::middleware(['permission:usuarios.criar', 'data.access.audit'])->group(function () {
         Route::get('users/create', [App\Http\Controllers\Admin\UserController::class, 'create'])
             ->name('admin.users.create');
         Route::post('users', [App\Http\Controllers\Admin\UserController::class, 'store'])
             ->name('admin.users.store');
     });
     
-    Route::middleware(['permission:usuarios.listar'])->group(function () {
+    Route::middleware(['permission:usuarios.listar', 'data.access.audit'])->group(function () {
         Route::get('users/{user}', [App\Http\Controllers\Admin\UserController::class, 'show'])
             ->name('admin.users.show');
     });
     
-    Route::middleware(['permission:usuarios.editar'])->group(function () {
+    Route::middleware(['permission:usuarios.editar', 'data.access.audit'])->group(function () {
         Route::get('users/{user}/edit', [App\Http\Controllers\Admin\UserController::class, 'edit'])
             ->name('admin.users.edit');
         Route::put('users/{user}', [App\Http\Controllers\Admin\UserController::class, 'update'])
@@ -399,19 +418,19 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
             ->name('admin.users.reset-password');
     });
     
-    Route::middleware(['permission:usuarios.excluir'])->group(function () {
+    Route::middleware(['permission:usuarios.excluir', 'data.access.audit'])->group(function () {
         Route::delete('users/{user}', [App\Http\Controllers\Admin\UserController::class, 'destroy'])
             ->name('admin.users.destroy');
     });
     
-    Route::middleware(['permission:usuarios.impersonificar'])->group(function () {
+    Route::middleware(['permission:usuarios.impersonificar', 'data.access.audit'])->group(function () {
         Route::get('users/{user}/impersonate', [App\Http\Controllers\Admin\UserController::class, 'impersonate'])
             ->name('admin.users.impersonate');
         Route::get('stop-impersonate', [App\Http\Controllers\Admin\UserController::class, 'stopImpersonate'])
             ->name('admin.users.stop-impersonate');
     });
     
-    Route::middleware(['permission:usuarios.gerenciar_roles'])->group(function () {
+    Route::middleware(['permission:usuarios.gerenciar_roles', 'data.access.audit'])->group(function () {
         Route::get('users/{user}/manage-roles', [App\Http\Controllers\Admin\UserController::class, 'manageRoles'])
             ->name('admin.users.manage-roles');
         Route::put('users/{user}/update-roles', [App\Http\Controllers\Admin\UserController::class, 'updateRoles'])
@@ -491,7 +510,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     // Rotas administrativas para sessões
     Route::resource('sessoes', App\Http\Controllers\Admin\SessaoController::class, [
-        'as' => 'admin'
+        'as' => 'admin',
+        'parameters' => ['sessoes' => 'sessao']
     ]);
     Route::patch('sessoes/{sessao}/toggle-status', [App\Http\Controllers\Admin\SessaoController::class, 'toggleStatus'])->name('admin.sessoes.toggle-status');
     Route::get('sessoes/{sessao}/download/{tipo}', [App\Http\Controllers\Admin\SessaoController::class, 'download'])->name('admin.sessoes.download');
@@ -565,15 +585,17 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('solicitacoes/{solicitacao}/download-resposta', [App\Http\Controllers\Admin\SolicitacaoController::class, 'downloadResposta'])->name('admin.solicitacoes.download-resposta');
     
     // Rotas administrativas para manifestações de ouvidoria
-    Route::resource('ouvidoria-manifestacoes', App\Http\Controllers\OuvidoriaManifestacaoController::class, [
-        'as' => 'admin',
-        'parameters' => ['ouvidoria-manifestacoes' => 'manifestacao']
-    ]);
-    Route::patch('ouvidoria-manifestacoes/{manifestacao}/toggle-status', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'toggleStatus'])->name('admin.ouvidoria-manifestacoes.toggle-status');
-    Route::patch('ouvidoria-manifestacoes/{manifestacao}/atribuir', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'atribuir'])->name('admin.ouvidoria-manifestacoes.atribuir');
-    Route::post('ouvidoria-manifestacoes/{manifestacao}/responder', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'responder'])->name('admin.ouvidoria-manifestacoes.responder');
-    Route::post('ouvidoria-manifestacoes/{manifestacao}/tramitacao', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'tramitacao'])->name('admin.ouvidoria-manifestacoes.tramitacao');
-    Route::post('ouvidoria-manifestacoes/{manifestacao}/archive', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'archive'])->name('admin.ouvidoria-manifestacoes.archive');
+    Route::middleware(['data.access.audit'])->group(function () {
+        Route::resource('ouvidoria-manifestacoes', App\Http\Controllers\OuvidoriaManifestacaoController::class, [
+            'as' => 'admin',
+            'parameters' => ['ouvidoria-manifestacoes' => 'manifestacao']
+        ]);
+        Route::patch('ouvidoria-manifestacoes/{manifestacao}/toggle-status', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'toggleStatus'])->name('admin.ouvidoria-manifestacoes.toggle-status');
+        Route::patch('ouvidoria-manifestacoes/{manifestacao}/atribuir', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'atribuir'])->name('admin.ouvidoria-manifestacoes.atribuir');
+        Route::post('ouvidoria-manifestacoes/{manifestacao}/responder', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'responder'])->name('admin.ouvidoria-manifestacoes.responder');
+        Route::post('ouvidoria-manifestacoes/{manifestacao}/tramitacao', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'tramitacao'])->name('admin.ouvidoria-manifestacoes.tramitacao');
+        Route::post('ouvidoria-manifestacoes/{manifestacao}/archive', [App\Http\Controllers\OuvidoriaManifestacaoController::class, 'archive'])->name('admin.ouvidoria-manifestacoes.archive');
+    });
 
     // Rotas administrativas para cartas de serviço
     Route::resource('cartas-servico', App\Http\Controllers\CartaServicoController::class, [
@@ -606,15 +628,17 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('cartas-servico-exportar', [App\Http\Controllers\CartaServicoController::class, 'exportar'])->name('admin.cartas-servico.exportar');
 
     // Rotas administrativas para usuários E-SIC
-    Route::resource('esic-usuarios', App\Http\Controllers\Admin\EsicUsuarioController::class, [
-        'as' => 'admin',
-        'parameters' => ['esic-usuarios' => 'usuario']
-    ]);
-    Route::patch('esic-usuarios/{usuario}/toggle-status', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'toggleStatus'])->name('admin.esic-usuarios.toggle-status');
-    Route::post('esic-usuarios/{usuario}/resend-verification', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'resendVerification'])->name('admin.esic-usuarios.resend-verification');
-    Route::post('esic-usuarios/{usuario}/reset-password', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'resetPassword'])->name('admin.esic-usuarios.reset-password');
-    Route::get('esic-usuarios-relatorios', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'relatorios'])->name('admin.esic-usuarios.relatorios');
-    Route::get('esic-usuarios-exportar', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'exportar'])->name('admin.esic-usuarios.exportar');
+    Route::middleware(['data.access.audit'])->group(function () {
+        Route::resource('esic-usuarios', App\Http\Controllers\Admin\EsicUsuarioController::class, [
+            'as' => 'admin',
+            'parameters' => ['esic-usuarios' => 'usuario']
+        ]);
+        Route::patch('esic-usuarios/{usuario}/toggle-status', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'toggleStatus'])->name('admin.esic-usuarios.toggle-status');
+        Route::post('esic-usuarios/{usuario}/resend-verification', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'resendVerification'])->name('admin.esic-usuarios.resend-verification');
+        Route::post('esic-usuarios/{usuario}/reset-password', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'resetPassword'])->name('admin.esic-usuarios.reset-password');
+        Route::get('esic-usuarios-relatorios', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'relatorios'])->name('admin.esic-usuarios.relatorios');
+        Route::get('esic-usuarios-exportar', [App\Http\Controllers\Admin\EsicUsuarioController::class, 'exportar'])->name('admin.esic-usuarios.exportar');
+    });
 
     // Rotas administrativas para ouvidores
     Route::resource('ouvidores', App\Http\Controllers\Admin\OuvidorController::class, [
@@ -743,6 +767,38 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
         ->name('admin.temas.schedule');
     Route::get('temas/{theme}/preview', [\App\Http\Controllers\Admin\ThemeController::class, 'preview'])
         ->name('admin.temas.preview');
+    
+    // Rotas administrativas para documentos legais (LGPD/GDPR)
+    Route::resource('documentos-legais', App\Http\Controllers\Admin\LegalDocumentController::class, [
+        'as' => 'admin',
+        'parameters' => ['documentos-legais' => 'document']
+    ]);
+    Route::patch('documentos-legais/{document}/activate', [App\Http\Controllers\Admin\LegalDocumentController::class, 'activate'])
+        ->name('admin.documentos-legais.activate');
+    Route::patch('documentos-legais/{document}/deactivate', [App\Http\Controllers\Admin\LegalDocumentController::class, 'deactivate'])
+        ->name('admin.documentos-legais.deactivate');
+    Route::get('documentos-legais/{document}/consents', [App\Http\Controllers\Admin\LegalDocumentController::class, 'consents'])
+        ->name('admin.documentos-legais.consents');
+    Route::get('documentos-legais/{document}/create-version', [App\Http\Controllers\Admin\LegalDocumentController::class, 'createVersion'])
+        ->name('admin.documentos-legais.create-version');
+    Route::post('documentos-legais/{document}/store-version', [App\Http\Controllers\Admin\LegalDocumentController::class, 'storeVersion'])
+        ->name('admin.documentos-legais.store-version');
+    
+    // Rotas administrativas para auditoria LGPD
+    Route::prefix('auditoria')->name('admin.auditoria.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Admin\DataAccessLogController::class, 'index'])
+            ->name('index');
+        Route::get('/dashboard', [App\Http\Controllers\Admin\DataAccessLogController::class, 'dashboard'])
+            ->name('dashboard');
+        Route::get('/logs/{log}', [App\Http\Controllers\Admin\DataAccessLogController::class, 'show'])
+            ->name('show');
+        Route::get('/export', [App\Http\Controllers\Admin\DataAccessLogController::class, 'export'])
+            ->name('export');
+        Route::patch('/logs/{log}/mark-reviewed', [App\Http\Controllers\Admin\DataAccessLogController::class, 'markReviewed'])
+            ->name('mark-reviewed');
+        Route::get('/stats', [App\Http\Controllers\Admin\DataAccessLogController::class, 'getStats'])
+            ->name('stats');
+    });
 });
 
 // ========================================
@@ -877,8 +933,14 @@ Route::middleware(['auth', 'ouvidor'])->prefix('ouvidor')->group(function () {
     });
 });
 
-
-
+// Rotas públicas para documentos
+Route::prefix('documentos')->group(function () {
+    Route::get('/', [App\Http\Controllers\DocumentoController::class, 'index'])->name('documentos.index');
+    Route::get('/{documento}', [App\Http\Controllers\DocumentoController::class, 'show'])->name('documentos.show');
+    Route::get('/{documento}/download', [App\Http\Controllers\DocumentoController::class, 'download'])->name('documentos.download');
+    Route::get('/{documento}/visualizar', [App\Http\Controllers\DocumentoController::class, 'visualizar'])->name('documentos.visualizar');
+    Route::get('/api/search', [App\Http\Controllers\DocumentoController::class, 'api'])->name('documentos.api');
+});
 
 // Rotas de autenticação para cidadãos
 // Rotas para cidadãos autenticados (apenas dashboard e logout específicos)

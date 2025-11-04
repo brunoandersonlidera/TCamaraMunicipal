@@ -315,6 +315,15 @@
                                     </a>
                                 </div>
                             @endif
+                            
+                            @if (Route::has('register'))
+                                <div class="login-footer">
+                                    <a class="forgot-password" href="{{ route('register') }}">
+                                        <i class="fas fa-user-plus me-1"></i>
+                                        Ainda não possui cadastro? Cadastre-se aqui!
+                                    </a>
+                                </div>
+                            @endif
                         </form>
                     </div>
                 </div>

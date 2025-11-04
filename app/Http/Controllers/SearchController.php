@@ -194,20 +194,23 @@ class SearchController extends Controller
      */
     private function searchDocumentos($query)
     {
-        return Documento::where(function($q) use ($query) {
+        return Documento::where('publico', true)
+            ->where('status', 'publicado')
+            ->where(function($q) use ($query) {
                 $q->where('titulo', 'LIKE', "%{$query}%")
                   ->orWhere('descricao', 'LIKE', "%{$query}%")
-                  ->orWhere('categoria', 'LIKE', "%{$query}%");
+                  ->orWhere('categoria', 'LIKE', "%{$query}%")
+                  ->orWhere('numero_documento', 'LIKE', "%{$query}%");
             })
-            ->orderBy('created_at', 'desc')
+            ->orderBy('data_documento', 'desc')
             ->get()
             ->map(function($item) use ($query) {
                 return [
                     'type' => 'documento',
                     'title' => $item->titulo,
                     'content' => $this->highlightText($item->descricao ?? '', $query),
-                    'url' => route('documentos.show', $item->id),
-                    'date' => $item->created_at,
+                    'url' => route('documentos.show', $item->slug),
+                    'date' => $item->data_documento,
                     'relevance' => $this->calculateRelevance($item->titulo . ' ' . $item->descricao, $query),
                     'category' => 'Documentos'
                 ];

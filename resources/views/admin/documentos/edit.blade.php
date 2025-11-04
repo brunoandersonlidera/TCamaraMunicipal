@@ -83,6 +83,28 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
+                                    <label for="tipo" class="form-label">Tipo <span class="text-danger">*</span></label>
+                                    <select class="form-select @error('tipo') is-invalid @enderror" 
+                                            id="tipo" name="tipo" required>
+                                        <option value="">Selecione um tipo</option>
+                                        <option value="ata" {{ old('tipo', $documento->tipo) === 'ata' ? 'selected' : '' }}>Ata</option>
+                                        <option value="lei" {{ old('tipo', $documento->tipo) === 'lei' ? 'selected' : '' }}>Lei</option>
+                                        <option value="decreto" {{ old('tipo', $documento->tipo) === 'decreto' ? 'selected' : '' }}>Decreto</option>
+                                        <option value="resolucao" {{ old('tipo', $documento->tipo) === 'resolucao' ? 'selected' : '' }}>Resolução</option>
+                                        <option value="portaria" {{ old('tipo', $documento->tipo) === 'portaria' ? 'selected' : '' }}>Portaria</option>
+                                        <option value="edital" {{ old('tipo', $documento->tipo) === 'edital' ? 'selected' : '' }}>Edital</option>
+                                        <option value="contrato" {{ old('tipo', $documento->tipo) === 'contrato' ? 'selected' : '' }}>Contrato</option>
+                                        <option value="balancete" {{ old('tipo', $documento->tipo) === 'balancete' ? 'selected' : '' }}>Balancete</option>
+                                        <option value="relatorio" {{ old('tipo', $documento->tipo) === 'relatorio' ? 'selected' : '' }}>Relatório</option>
+                                        <option value="outros" {{ old('tipo', $documento->tipo) === 'outros' ? 'selected' : '' }}>Outros</option>
+                                    </select>
+                                    @error('tipo')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
                                     <label for="data_documento" class="form-label">Data do Documento <span class="text-danger">*</span></label>
                                     <input type="date" class="form-control @error('data_documento') is-invalid @enderror" 
                                            id="data_documento" name="data_documento" 

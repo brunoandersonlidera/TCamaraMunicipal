@@ -1,0 +1,77 @@
+.form-check-label {
+    cursor: pointer;
+}
+
+.admin-card .card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.form-text {
+    font-size: 0.875em;
+}
+
+.is-invalid {
+    border-color: #dc3545;
+}
+
+.invalid-feedback {
+    display: block;
+}
+
+.alert-info {
+    background-color: #e7f3ff;
+    border-color: #b3d7ff;
+    color: #0c5460;
+}
+
+/* Estilos para a Pauta da Sessão */
+.pauta-lista {
+    margin: 0;
+}
+
+.pauta-item {
+    border: 1px solid #e9ecef;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa !important;
+}
+
+.pauta-item:hover {
+    background-color: #e9ecef !important;
+    border-color: #007bff;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.15);
+}
+
+.pauta-numero .badge {
+    font-weight: 600;
+    box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+}
+
+.pauta-conteudo p {
+    font-size: 1rem;
+    line-height: 1.5;
+    margin-bottom: 0;
+    font-weight: 500;
+}
+
+.pauta-item:last-child {
+    margin-bottom: 0 !important;
+}
+
+/* Responsividade para dispositivos móveis */
+@media (max-width: 768px) {
+    .pauta-item {
+        padding: 1rem !important;
+    }
+    
+    .pauta-numero .badge {
+        width: 28px !important;
+        height: 28px !important;
+        font-size: 12px !important;
+    }
+    
+    .pauta-conteudo p {
+        font-size: 0.9rem;
+    }
+}

@@ -127,6 +127,22 @@ return [
             'path' => storage_path('logs/laravel.log'),
         ],
 
+        'data_access' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/data-access.log'),
+            'level' => env('LOG_LEVEL', 'info'),
+            'days' => env('LOG_DATA_ACCESS_DAYS', 90), // Manter logs por 90 dias para auditoria
+            'replace_placeholders' => true,
+        ],
+
+        'security' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/security.log'),
+            'level' => env('LOG_LEVEL', 'warning'),
+            'days' => env('LOG_SECURITY_DAYS', 365), // Manter logs de segurança por 1 ano
+            'replace_placeholders' => true,
+        ],
+
     ],
 
 ];

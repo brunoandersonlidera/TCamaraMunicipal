@@ -86,11 +86,37 @@ class AuthController extends Controller
         /** @var User $user */
         $user = Auth::user();
         
-        // Estatísticas básicas
+        // Estatísticas para o dashboard
         $stats = [
-            'total_users' => User::count(),
-            'total_admins' => User::admins()->count(),
-            'active_users' => User::active()->count(),
+            'esic' => [
+                'total' => \App\Models\EsicSolicitacao::count(),
+                'abertas' => \App\Models\EsicSolicitacao::whereIn('status', ['nova', 'em_analise', 'em_tramitacao'])->count(),
+                'respondidas' => \App\Models\EsicSolicitacao::where('status', 'respondida')->count(),
+                'este_mes' => \App\Models\EsicSolicitacao::whereMonth('created_at', now()->month)
+                                                        ->whereYear('created_at', now()->year)
+                                                        ->count(),
+            ],
+            'ouvidoria' => [
+                'total' => \App\Models\OuvidoriaManifestacao::count(),
+                'abertas' => \App\Models\OuvidoriaManifestacao::whereIn('status', ['nova', 'recebida', 'em_analise', 'em_tramitacao'])->count(),
+                'respondidas' => \App\Models\OuvidoriaManifestacao::where('status', 'respondida')->count(),
+                'este_mes' => \App\Models\OuvidoriaManifestacao::whereMonth('created_at', now()->month)
+                                                              ->whereYear('created_at', now()->year)
+                                                              ->count(),
+            ],
+            'cartas' => [
+                'total' => \App\Models\CartaServico::count(),
+                'ativas' => \App\Models\CartaServico::where('ativo', true)->count(),
+                'publicadas' => \App\Models\CartaServico::where('publicado', true)->count(),
+            ],
+            'usuarios' => [
+                'total' => User::count(),
+                'ativos' => User::where('active', true)->count(),
+                'admins' => User::where('role', 'admin')->count(),
+                'este_mes' => User::whereMonth('created_at', now()->month)
+                                 ->whereYear('created_at', now()->year)
+                                 ->count(),
+            ],
         ];
 
         return view('admin.dashboard', compact('user', 'stats'));

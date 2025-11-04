@@ -22,11 +22,11 @@
         <div class="stat-icon">
             <i class="fas fa-file-alt"></i>
         </div>
-        <div class="stat-number">{{ $stats['esic']['total'] ?? '127' }}</div>
+        <div class="stat-number">{{ $stats['esic']['total'] }}</div>
         <div class="stat-label">Solicitações E-SIC</div>
         <div class="stat-change positive">
             <i class="fas fa-arrow-up"></i>
-            +12% este mês
+            {{ $stats['esic']['abertas'] }} abertas | {{ $stats['esic']['respondidas'] }} respondidas
         </div>
     </div>
     
@@ -34,11 +34,11 @@
         <div class="stat-icon">
             <i class="fas fa-comments"></i>
         </div>
-        <div class="stat-number">{{ $stats['ouvidoria']['total'] ?? '89' }}</div>
+        <div class="stat-number">{{ $stats['ouvidoria']['total'] }}</div>
         <div class="stat-label">Manifestações</div>
         <div class="stat-change positive">
             <i class="fas fa-arrow-up"></i>
-            +8% este mês
+            {{ $stats['ouvidoria']['abertas'] }} abertas | {{ $stats['ouvidoria']['respondidas'] }} respondidas
         </div>
     </div>
     
@@ -46,11 +46,11 @@
         <div class="stat-icon">
             <i class="fas fa-clipboard-list"></i>
         </div>
-        <div class="stat-number">{{ $stats['cartas']['total'] ?? '45' }}</div>
+        <div class="stat-number">{{ $stats['cartas']['total'] }}</div>
         <div class="stat-label">Cartas de Serviço</div>
         <div class="stat-change neutral">
             <i class="fas fa-minus"></i>
-            Sem alteração
+            {{ $stats['cartas']['ativas'] }} ativas | {{ $stats['cartas']['publicadas'] }} publicadas
         </div>
     </div>
     
@@ -58,11 +58,11 @@
         <div class="stat-icon">
             <i class="fas fa-users"></i>
         </div>
-        <div class="stat-number">{{ $stats['usuarios']['total'] ?? '234' }}</div>
-        <div class="stat-label">Usuários Ativos</div>
+        <div class="stat-number">{{ $stats['usuarios']['total'] }}</div>
+        <div class="stat-label">Usuários Cadastrados</div>
         <div class="stat-change positive">
             <i class="fas fa-arrow-up"></i>
-            +15% este mês
+            {{ $stats['usuarios']['ativos'] }} ativos | {{ $stats['usuarios']['admins'] }} administradores
         </div>
     </div>
 </div>

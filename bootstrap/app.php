@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => \App\Http\Middleware\PermissionMiddleware::class,
             'cidadao.auth' => \App\Http\Middleware\CidadaoAuth::class,
             'ouvidor' => \App\Http\Middleware\OuvidorMiddleware::class,
+            'data.audit' => \App\Http\Middleware\DataAuditMiddleware::class,
+            'data.access.audit' => \App\Http\Middleware\DataAccessAuditMiddleware::class,
         ]);
     })
     ->withSchedule(function ($schedule) {
